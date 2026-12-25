@@ -1,0 +1,26 @@
+CORRESPONDING SOURCE
+
+Vencord-with-SelectivePurge-source.zip contains the tracked Vencord source at
+commit 39263b01c71bc93d0c31dab5df4d28dfc99f29aa, plus the exact SelectivePurge
+plugin source included in this installer. GPL-3.0-or-later; see LICENSE.
+
+To rebuild on Windows, install Node.js 24 or newer and extract that source ZIP.
+Open PowerShell in the extracted root containing package.json and run:
+
+    $env:VENCORD_HASH = '39263b0'
+    $env:VENCORD_REMOTE = 'Vendicated/Vencord'
+    npx.cmd --yes pnpm@12.29.0 install --frozen-lockfile
+    npx.cmd --yes pnpm@12.29.0 build --dev --disable-updater
+
+The environment variables identify the original source revision/repository,
+because a source ZIP does not contain Git's .git metadata. Build results appear
+in dist. The updater is disabled intentionally for this frozen custom build.
+
+Dependency versions and source locations are recorded in pnpm-lock.yaml.
+Bundled dependency license notices are included beside the compiled files.
+The plugin's README and tests are under src/userplugins/selectivePurge.
+
+The Install.cmd launcher and Install-SelectivePurge.ps1 installer are supplied
+as readable source alongside the binary payload; there is no compiled custom
+installer executable. The Windows patching executable is downloaded directly
+from https://github.com/Vencord/Installer/releases when the user installs.
