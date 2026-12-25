@@ -1,0 +1,51 @@
+name: Publish release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'New version, for example 1.0.1. Never reuse a published version.'
+        type: string
+        required: true
+        default: '1.0.0'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: selectivepurge-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    env:
+      RELEASE_VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: Vendicated/Vencord
+          ref: 39263b01c71bc93d0c31dab5df4d28dfc99f29aa
+          path: upstream
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Build, test, and package
+        shell: pwsh
+        run: |
+          ./tools/Build-Release.ps1 -Version $env:RELEASE_VERSION -Repository $env:GITHUB_REPOSITORY -VencordDirectory "$env:GITHUB_WORKSPACE/upstream"
+      - name: Publish the stable release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v$env:RELEASE_VERSION" ./artifacts/SelectivePurge-Easy-Installer.zip --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "SelectivePurge $env:RELEASE_VERSION" --notes-file .github/RELEASE-NOTES.md --latest
+          if ($LASTEXITCODE -ne 0) { throw 'Release publication failed.' }
